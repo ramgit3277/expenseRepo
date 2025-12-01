@@ -9,8 +9,8 @@ import lombok.*;
 
 public class Receipt {
 	 @Id
-	    @GeneratedValue(strategy = GenerationType.UUID)
-	    @Column(name = "id", updatable = false, nullable = false, columnDefinition = "CHAR(36)")
+	    @GeneratedValue(strategy = GenerationType.IDENTITY)
+	    @Column(name = "id", updatable = false, nullable = false)
 	    private Long id;
 
 	    @ManyToOne(fetch = FetchType.LAZY)

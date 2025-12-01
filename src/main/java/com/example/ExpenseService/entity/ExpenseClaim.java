@@ -30,14 +30,14 @@ import lombok.Setter;
 
 public class ExpenseClaim {
 	 @Id
-	    @GeneratedValue(strategy = GenerationType.UUID)
-	    @Column(name = "id", updatable = false, nullable = false, columnDefinition = "CHAR(36)")
+	    @GeneratedValue(strategy = GenerationType.IDENTITY)
+	    @Column(name = "id", updatable = false, nullable = false)
 	    private Long id;
 
 	    @Column(name = "claim_number", nullable = false, unique = true)
 	    private String claimNumber;
 
-	    @Column(name = "employee_id", nullable = false, columnDefinition = "CHAR(36)")
+	    @Column(name = "employee_id", nullable = false)
 	    private Long employeeId;
 
 	    @Column(nullable = false, precision = 19, scale = 2)
@@ -45,7 +45,7 @@ public class ExpenseClaim {
 
 	    private String currency;
 
-	    @Column(name = "category_id", columnDefinition = "CHAR(36)")
+	    @Column(name = "category_id")
 	    private Long categoryId;
 
 	    private Instant submittedAt;
@@ -53,7 +53,7 @@ public class ExpenseClaim {
 	    @Enumerated(EnumType.STRING)
 	    private ExpenseStatus status;
 
-	    @Column(name = "current_approver_id", columnDefinition = "CHAR(36)")
+	    @Column(name = "current_approver_id")
 	    private Long currentApproverId;
 
 	    @OneToMany(mappedBy = "expenseClaim", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)

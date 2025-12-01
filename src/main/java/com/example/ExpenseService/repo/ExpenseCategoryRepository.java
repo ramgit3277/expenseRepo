@@ -1,5 +1,9 @@
 package com.example.ExpenseService.repo;
 
-public interface ExpenseCategoryRepository {
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.ExpenseService.entity.ExpenseCategory;
+
+public interface ExpenseCategoryRepository extends JpaRepository<ExpenseCategory, Long>{
 
 }

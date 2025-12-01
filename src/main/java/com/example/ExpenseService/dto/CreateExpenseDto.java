@@ -1,17 +1,19 @@
 package com.example.ExpenseService.dto;
 import lombok.*;
-import jakarta.validation.constraints.*;
+import jakarta.persistence.Column;
 import java.math.BigDecimal;
 
 
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
-
+@Getter 
+@Setter 
+@NoArgsConstructor 
+@AllArgsConstructor 
+@Builder
 public class CreateExpenseDto {
-	   @NotNull
+		@Column(nullable = false)
 	    private Long employeeId;
 
-	    @NotNull
-	    @DecimalMin(value = "0.01", inclusive = true)
+		@Column(nullable = false)
 	    private BigDecimal amount;
 
 	    private String currency;

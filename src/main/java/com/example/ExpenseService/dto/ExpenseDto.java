@@ -9,20 +9,20 @@ import java.util.List;
 
 public class ExpenseDto {
 	 private Long id;
-	    private String claimNumber;
-	    private Long employeeId;
-	    private BigDecimal amount;
-	    private String currency;
-	    private Long categoryId;
-	    private Instant submittedAt;
-	    private String status;
-	    private Long currentApproverId;
-	    private List<ReceiptDto> receipts;
-	    private String duplicateHash;
-	    private Long version;
-	    private Instant createdAt;
-	    private Instant updatedAt;
-	    private Instant paidAt;
-	    private String payoutReference;
+    private String claimNumber;
+    private Long employeeId;
+    private BigDecimal amount;
+    private String currency;
+    private Long categoryId;
+    private Instant submittedAt;
+    private String status;
+    private Long currentApproverId;
+    private List<ReceiptDto> receipts;
+    private String duplicateHash;
+    private Long version;
+    private Instant createdAt;
+    private Instant updatedAt;
+    private Instant paidAt;
+    private String payoutReference;
 
 }

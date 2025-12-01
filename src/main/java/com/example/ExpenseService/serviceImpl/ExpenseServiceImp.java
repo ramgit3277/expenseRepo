@@ -1,13 +1,25 @@
 package com.example.ExpenseService.serviceImpl;
-import com.example.expenseservice.dto.*;
-import com.example.expenseservice.entity.*;
-import com.example.expenseservice.exception.ResourceNotFoundException;
-import com.example.expenseservice.repository.*;
-import com.example.expenseservice.service.ExpenseService;
 import lombok.RequiredArgsConstructor;
+
 import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.example.ExpenseService.dto.CreateExpenseDto;
+import com.example.ExpenseService.dto.DuplicateCheckRequest;
+import com.example.ExpenseService.dto.ExpenseDto;
+import com.example.ExpenseService.dto.ReceiptDto;
+import com.example.ExpenseService.dto.UpdateExpenseDto;
+import com.example.ExpenseService.entity.ExpenseCategory;
+import com.example.ExpenseService.entity.ExpenseClaim;
+import com.example.ExpenseService.entity.ExpenseStatus;
+import com.example.ExpenseService.entity.Receipt;
+import com.example.ExpenseService.exception.ResourceNotFoundException;
+import com.example.ExpenseService.repo.ExpenseCategoryRepository;
+import com.example.ExpenseService.repo.ExpenseClaimRepository;
+import com.example.ExpenseService.repo.ReceiptRepository;
+import com.example.ExpenseService.service.ExpenseService;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -18,54 +30,55 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class ExpenseServiceImp {
-	 private final ExpenseClaimRepository expenseRepo;
-	    private final ExpenseCategoryRepository categoryRepo;
-	    private final ReceiptRepository receiptRepo;
-	    private final ModelMapper mapper;
-	    private final EntityManager em;
+public class ExpenseServiceImp implements ExpenseService{
+	@Autowired
+	private  ExpenseClaimRepository expenseRepo;
+	@Autowired
+    private  ExpenseCategoryRepository categoryRepo;
+	@Autowired
+    private  ReceiptRepository receiptRepo;
+	@Autowired
+    private  ModelMapper mapper;
+    private  EntityManager em;
 
-	    @Override
-	    @Transactional
-	    public ExpenseDto createExpense(CreateExpenseDto dto) {
-	        ExpenseClaim e = ExpenseClaim.builder()
-	                .claimNumber(generateClaimNumber())
-	                .employeeId(dto.getEmployeeId())
-	                .amount(dto.getAmount())
-	                .currency(dto.getCurrency())
-	                .categoryId(dto.getCategoryId())
-	                .status(ExpenseStatus.DRAFT)
-	                .build();
-	        ExpenseClaim saved = expenseRepo.save(e);
-	        return toDto(saved);
-	    }
+    @Transactional
+    public ExpenseDto createExpense(CreateExpenseDto dto) {
+        ExpenseClaim e = ExpenseClaim.builder()
+                .claimNumber(generateClaimNumber())
+                .employeeId(dto.getEmployeeId())
+                .amount(dto.getAmount())
+                .currency(dto.getCurrency())
+                .categoryId(dto.getCategoryId())
+                .status(ExpenseStatus.DRAFT)
+                .build();
+        ExpenseClaim saved = expenseRepo.save(e);
+        return toDto(saved);
+    }
 
-	    @Override
-	    @Transactional
-	    public ExpenseDto updateExpense(UpdateExpenseDto dto) {
-	        ExpenseClaim e = expenseRepo.findById(dto.getId()).orElseThrow(() -> new ResourceNotFoundException("Expense not found"));
-	        if (!Objects.equals(e.getVersion(), dto.getVersion())) {
-	            throw new IllegalStateException("Version mismatch");
-	        }
-	        e.setAmount(dto.getAmount());
-	        e.setCurrency(dto.getCurrency());
-	        e.setCategoryId(dto.getCategoryId());
-	        ExpenseClaim saved = expenseRepo.save(e);
-	        return toDto(saved);
-	    }
+    @Transactional
+    public ExpenseDto updateExpense(UpdateExpenseDto dto) {
+        ExpenseClaim e = expenseRepo.findById(dto.getId()).orElseThrow(() -> new ResourceNotFoundException("Expense not found"));
+        if (!Objects.equals(e.getVersion(), dto.getVersion())) {
+            throw new IllegalStateException("Version mismatch");
+        }
+        e.setAmount(dto.getAmount());
+        e.setCurrency(dto.getCurrency());
+        e.setCategoryId(dto.getCategoryId());
+        ExpenseClaim saved = expenseRepo.save(e);
+        return toDto(saved);
+    }
 
-	    @Override
-	    public ExpenseDto getExpense(UUID id) {
+	    public ExpenseDto getExpense(Long id) {
 	        ExpenseClaim e = expenseRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Expense not found"));
 	        return toDto(e);
 	    }
 
-	    @Override
-	    public List<ExpenseDto> listExpenses(UUID employeeId, String status) {
+	    public List<ExpenseDto> listExpenses(Long employeeId, String status) {
 	        List<ExpenseClaim> list;
 	        if (employeeId != null && status != null) {
 	            list = expenseRepo.findByEmployeeIdAndStatus(employeeId, ExpenseStatus.valueOf(status));
@@ -77,14 +90,15 @@ public class ExpenseServiceImp {
 	        return list.stream().map(this::toDto).collect(Collectors.toList());
 	    }
 
-	    @Override
 	    @Transactional
-	    public ReceiptDto uploadReceipt(UUID expenseId, Path localFile, String filename, String mimeType, long size) {
+	    public ReceiptDto uploadReceipt(Long expenseId, Path localFile, String filename, String mimeType, long size) {
 	        ExpenseClaim expense = expenseRepo.findById(expenseId).orElseThrow(() -> new ResourceNotFoundException("Expense not found"));
 	        try {
 	            Path storageDir = Path.of(System.getProperty("user.home"), "expense-storage");
 	            Files.createDirectories(storageDir);
-	            Path target = storageDir.resolve(UUID.randomUUID().toString() + "_" + filename);
+	            long random = Math.abs(ThreadLocalRandom.current().nextLong());
+		        String num = Long.toString(random);
+	            Path target = storageDir.resolve(num + "_" + filename);
 	            Files.copy(localFile, target, StandardCopyOption.REPLACE_EXISTING);
 	            String url = target.toUri().toString();
 	            Receipt r = Receipt.builder()
@@ -101,16 +115,19 @@ public class ExpenseServiceImp {
 	            expense.setReceipts(receipts);
 	            expenseRepo.save(expense);
 	            return mapper.map(r, ReceiptDto.class);
-	        } catch (Exception ex) {
+	        } 
+	        catch (Exception ex) {
 	            throw new RuntimeException("Failed to store file", ex);
 	        }
 	    }
 
 	    private String generateClaimNumber() {
-	        return "CLM-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+	        long random = Math.abs(ThreadLocalRandom.current().nextLong());
+	        String num = Long.toString(random);
+	        return "CLM-" + num.substring(0, 8).toUpperCase();
 	    }
 
-	    private String computeDuplicateHash(UUID employeeId, BigDecimal amount, Instant date, UUID categoryId) {
+	    private String computeDuplicateHash(Long employeeId, BigDecimal amount, Instant date, Long categoryId) {
 	        try {
 	            MessageDigest md = MessageDigest.getInstance("SHA-256");
 	            String input = employeeId + "|" + amount + "|" + (date==null?"":date.toString()) + "|" + categoryId;
@@ -123,14 +140,12 @@ public class ExpenseServiceImp {
 	        }
 	    }
 
-	    @Override
 	    @Transactional
 	    public boolean duplicateCheck(DuplicateCheckRequest req) {
 	        String dh = computeDuplicateHash(req.getEmployeeId(), req.getAmount(), req.getDate(), req.getCategoryId());
 	        return expenseRepo.existsByDuplicateHashAndStatusNot(dh, ExpenseStatus.REJECTED);
 	    }
 
-	    @Override
 	    @Transactional
 	    public List<ExpenseDto> duplicateSearch(DuplicateCheckRequest req) {
 	        String dh = computeDuplicateHash(req.getEmployeeId(), req.getAmount(), req.getDate(), req.getCategoryId());
@@ -138,9 +153,8 @@ public class ExpenseServiceImp {
 	        return list.stream().map(this::toDto).collect(Collectors.toList());
 	    }
 
-	    @Override
 	    @Transactional
-	    public void submitExpense(UUID id, UUID submitterId) {
+	    public void submitExpense(Long id, Long submitterId) {
 	        ExpenseClaim e = expenseRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Expense not found"));
 	        if (e.getAmount().compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("Amount must be > 0");
 	        ExpenseCategory cat = null;
@@ -164,25 +178,22 @@ public class ExpenseServiceImp {
 	        // publish approval event (stub)
 	    }
 
-	    @Override
 	    @Transactional
-	    public void markApproved(UUID id, UUID approverId) {
+	    public void markApproved(Long id, Long approverId) {
 	        ExpenseClaim e = expenseRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Expense not found"));
 	        e.setStatus(ExpenseStatus.APPROVED);
 	        expenseRepo.save(e);
 	    }
 
-	    @Override
 	    @Transactional
-	    public void markRejected(UUID id, UUID approverId, String reason) {
+	    public void markRejected(Long id, Long approverId, String reason) {
 	        ExpenseClaim e = expenseRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Expense not found"));
 	        e.setStatus(ExpenseStatus.REJECTED);
 	        expenseRepo.save(e);
 	    }
 
-	    @Override
 	    @Transactional
-	    public void finalizeAndCreatePayout(UUID id, String payoutReference) {
+	    public void finalizeAndCreatePayout(Long id, String payoutReference) {
 	        ExpenseClaim e = em.find(ExpenseClaim.class, id, LockModeType.PESSIMISTIC_WRITE);
 	        if (e == null) throw new ResourceNotFoundException("Expense not found");
 	        if (e.getStatus() == ExpenseStatus.PAID) throw new IllegalStateException("Already paid");
